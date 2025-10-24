@@ -1,0 +1,75 @@
+﻿@page "/"
+@using BlazorViaCep.Models
+@inject HttpClient Http
+
+<PageTitle>ViaCep API</PageTitle>
+
+<h1>Consulta CEP (ViaCEP)</h1>
+
+<div class="form-group">
+    <label>Digite um CEP:</label>
+    <input type="text" class="form-control" @bind="cep" placeholder="Ex: 01001000" />
+</div>
+
+<button class="btn btn-primary mt-2" @onclick="ConsultarCep">Consultar API</button>
+
+@if (!string.IsNullOrEmpty(errorMessage))
+{
+    <div class="alert alert-danger mt-2">@errorMessage</div>
+}
+
+@if (endereco != null)
+{
+    <h3 class="mt-4">Resultado:</h3>
+    <table class="table table-bordered">
+        <tbody>
+            <tr><td><strong>CEP:</strong></td><td>@endereco.cep</td></tr>
+            <tr><td><strong>Rua:</strong></td><td>@endereco.logradouro</td></tr>
+            <tr><td><strong>Bairro:</strong></td><td>@endereco.bairro</td></tr>
+            <tr><td><strong>Cidade:</strong></td><td>@endereco.localidade</td></tr>
+            <tr><td><strong>UF:</strong></td><td>@endereco.uf</td></tr>
+        </tbody>
+    </table>
+}
+
+@code {
+    private string cep;
+    private Endereco endereco;
+    private string errorMessage;
+
+    private async Task ConsultarCep()
+    {
+        errorMessage = string.Empty;
+        endereco = null;
+
+        if (string.IsNullOrWhiteSpace(cep))
+        {
+            errorMessage = "Por favor, digite um CEP.";
+            return;
+        }
+
+        string cepFormatado = new string(cep.Where(char.IsDigit).ToArray());
+
+        if (cepFormatado.Length != 8)
+        {
+            errorMessage = "O CEP precisa conter exatamente 8 dígitos.";
+            return;
+        }
+
+        try
+        {
+            string url = $"https://viacep.com.br/ws/{cepFormatado}/json/";
+            endereco = await Http.GetFromJsonAsync<Endereco>(url);
+
+            if (endereco == null || endereco.cep == null)
+            {
+                errorMessage = "CEP não encontrado ou inválido.";
+                endereco = null;
+            }
+        }
+        catch (Exception e)
+        {
+            errorMessage = $"Erro ao conectar na API: {e.Message}";
+        }
+    }
+}
